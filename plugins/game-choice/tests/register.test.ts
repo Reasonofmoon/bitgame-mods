@@ -11,6 +11,7 @@ const BAND = {
   component: 'AbovePrompt' as const,
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 120,
@@ -83,7 +84,8 @@ function world(on: On, opts: WorldOpts = {}) {
     return { value: undefined }
   })
   on('http.fetch', (_, e) => {
-    const body = JSON.parse(e.init?.body ?? 'null') as unknown
+    const rawBody = e.init?.body
+    const body = JSON.parse(typeof rawBody === 'string' ? rawBody : 'null') as unknown
     const rawHeaders = e.init?.headers
     const headers = rawHeaders && typeof rawHeaders === 'object' && !Array.isArray(rawHeaders) ? (rawHeaders as Record<string, string>) : null
     if (body && typeof body === 'object' && 'input' in body) {
@@ -329,7 +331,7 @@ test('secret-shaped values are removed before the Gemini call and counted, while
   expect(trace?.text.includes(anthropic)).toBe(false)
   expect(trace?.text.includes(assigned)).toBe(false)
   expect(trace?.text.includes('"redacted": 2')).toBe(true)
-  const text = (await $.command.run(CHOICE_CMD)).text
+  const text = (await $.command.run(CHOICE_CMD)).text ?? ''
   expect(text).toContain('가린 비밀 값: 2개')
   expect(text.includes(anthropic)).toBe(false)
   expect(text.includes(assigned)).toBe(false)
@@ -343,7 +345,7 @@ test('without a Gemini key nothing is sent to Google and /choice says so', async
   await finish($)
   expect(w.geminiCalls).toHaveLength(0)
   expect(w.written.some(f => f.path.replace(/\\/g, '/').endsWith('/last-gemini.json'))).toBe(false)
-  const text = (await $.command.run(CHOICE_CMD)).text
+  const text = (await $.command.run(CHOICE_CMD)).text ?? ''
   expect(text).toContain('아직 Gemini를 부른 적이 없습니다')
   expect(text).toContain('마지막 Jev 호출')
 })
@@ -379,7 +381,7 @@ test('Gemini ranks in the shadow: Jev still orders the buttons, the pick records
   const trace = w.written.find(f => f.path.replace(/\\/g, '/').endsWith('/.claude/game-choice/last-gemini.json'))
   expect(trace?.text.includes('"A": 0.81')).toBe(true)
   expect(trace?.text.includes(GEMINI_KEY)).toBe(false)
-  const text = (await $.command.run(CHOICE_CMD)).text
+  const text = (await $.command.run(CHOICE_CMD)).text ?? ''
   expect(text).toContain('마지막 Gemini 호출: 결정 순위')
   expect(text).toContain('d0: A (확신도 42%)')
   expect(text).toContain('Gemini 섀도: Q1=A 확신도 42%')
@@ -438,7 +440,7 @@ test('a Gemini env lookup failure is recorded and Jev still ranks', { options: {
   await finish($)
   const ui = await $.ui.mount({ plugin: 'game-choice', surface: 'terminal', ...BAND })
   expect(await labels(ui)).toEqual(['닫기', '나중에 70%', '지금 실행 30%'])
-  const text = (await $.command.run(CHOICE_CMD)).text
+  const text = (await $.command.run(CHOICE_CMD)).text ?? ''
   // The kit turns a rejected env.get into "no implementation"; the card must still record that failure.
   expect(text).toContain('Gemini 섀도: 실패')
   expect(text).toContain('실패:')
@@ -460,7 +462,7 @@ test('a Gemini call that never returns times out on its own and Jev still ranks'
   const trace = w.written.filter(f => f.path.replace(/\\/g, '/').endsWith('/last-gemini.json')).at(-1)
   expect(trace?.text).toContain('시간 초과')
   expect(trace?.text.includes('응답 대기 중')).toBe(false)
-  const text = (await $.command.run(CHOICE_CMD)).text
+  const text = (await $.command.run(CHOICE_CMD)).text ?? ''
   expect(text).toContain('Gemini 섀도: 실패')
   expect(text).toContain('시간 초과')
   await ui.unmount()

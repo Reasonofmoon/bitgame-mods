@@ -242,7 +242,7 @@ test('off leaves the output row to the engine', { options: { intensity: 'off' } 
 
 const BAND = {
   component: 'AbovePrompt' as const,
-  props: { hasSurvey: false, isWorking: false, maxRows: 14, bodyColumns: 110, scroll: { offset: 0, bodyRows: 13 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 14, bodyColumns: 110, scroll: { offset: 0, bodyRows: 13 }, view: {} },
 }
 
 test('a new session in a folder with saves opens on the title screen; CONTINUE fills the latest resume prompt', async ($, on) => {
